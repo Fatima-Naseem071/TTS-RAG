@@ -129,8 +129,10 @@ def _api(path: str, method: str = "GET", payload: dict | None = None, timeout: i
 # Sidebar
 # ---------------------------------------------------------------------------
 with st.sidebar:
-    st.title("🔊 TTS RAG System")
-    st.markdown("**On-premise • Multilingual • Multi-agent**")
+    _domain = os.getenv("DOMAIN", "TTS (Text-to-Speech)")
+    st.title("🔊 Research RAG")
+    st.markdown(f"**{_domain}**")
+    st.markdown("*On-premise · Multilingual · Multi-agent*")
     st.divider()
 
     # Health check

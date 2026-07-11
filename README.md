@@ -1,6 +1,6 @@
-# TTS RAG — Multilingual Multi-Agent Research Assistant
+# Research RAG — Multilingual Multi-Agent Research Paper Assistant
 
-An on-premise, fully-offline RAG system for querying a corpus of TTS (Text-to-Speech) research papers. Supports English and Urdu, multi-agent routing, an analytics dashboard with curated benchmark metrics, and XGBoost-based performance prediction.
+An on-premise, fully-offline RAG system for querying any corpus of research papers. Built for TTS (Text-to-Speech) papers but works with any domain — set one env var and the whole system adapts. Supports English and Urdu, multi-agent routing, an analytics dashboard with curated benchmark metrics, and XGBoost-based performance prediction.
 
 The LLM can run **locally** (CPU, slower) or on a **free Google Colab GPU** (recommended for demos) while all data stays on your machine.
 
@@ -50,7 +50,7 @@ FastAPI (port 8000)  ──►  Streamlit (port 8501)
 | Mode | Model | Speed | Setup |
 |---|---|---|---|
 | **Local CPU** | `llama3.2:1b` (1.3 GB, Q4_0) | ~30–60 s/query | Install Ollama, `ollama pull llama3.2:1b` |
-| **Colab GPU** *(recommended)* | `llama3.1:8b` (4.7 GB) on T4 GPU | ~3–5 s/query | Run `TTS_RAG_Colab_LLM.ipynb`, paste tunnel URL |
+| **Colab GPU** *(recommended)* | `qwen2.5:14b` (8.2 GB) on T4 GPU | ~5–8 s/query | Run `TTS_RAG_Colab_LLM.ipynb`, paste tunnel URL |
 
 ---
 
@@ -186,7 +186,9 @@ uvicorn api.main:app --host 0.0.0.0 --port 8000
 **Colab GPU (paste your tunnel URL first):**
 ```powershell
 $env:OLLAMA_BASE_URL = "https://YOUR-TUNNEL-URL.trycloudflare.com"
-$env:OLLAMA_MODEL    = "llama3.1:8b"
+$env:OLLAMA_MODEL    = "qwen2.5:14b"
+$env:PDF_FOLDER      = "C:\path\to\your\papers"
+$env:DOMAIN          = "TTS (Text-to-Speech)"   # change for other domains
 uvicorn api.main:app --host 0.0.0.0 --port 8000
 ```
 
@@ -230,8 +232,8 @@ Full guide: see `COLAB_SETUP_GUIDE.txt`
 **Supported models (all fit on free Colab T4):**
 | Model | Size | Notes |
 |---|---|---|
-| `llama3.1:8b` | 4.7 GB | **Recommended** — best balance of quality + Urdu support |
-| `qwen2.5:14b` | 8.2 GB | Stronger English/technical, weaker Urdu |
+| `qwen2.5:14b` | 8.2 GB | **Recommended** — strongest on English/technical academic text |
+| `llama3.1:8b` | 4.7 GB | Better Urdu output, good general quality |
 | `mistral-nemo:12b` | 7.1 GB | Strong instruction following |
 | `gemma2:9b` | 5.4 GB | Google model, solid quality |
 | `llama3.2:3b` | 2.0 GB | Fastest, less accurate |
