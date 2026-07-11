@@ -1,0 +1,188 @@
+================================================================
+        HOW TO USE GOOGLE COLAB FOR THE LLM
+        TTS RAG App — Colab Setup Guide
+================================================================
+
+
+THE PROBLEM RIGHT NOW
+─────────────────────
+Your laptop runs the LLM on CPU.
+Every chat response takes 30 to 60 seconds.
+That is too slow for a demo.
+
+
+THE SOLUTION
+────────────
+Google Colab gives you a free GPU for free.
+We will run the LLM on that GPU instead of your laptop CPU.
+Responses will go from 45 seconds down to about 5 seconds.
+
+NOTHING ELSE MOVES TO COLAB.
+Your PDFs, database, ChromaDB, FastAPI, Streamlit — all stay
+on your laptop. Only the LLM moves to Colab.
+
+
+THE PICTURE
+───────────
+
+  YOUR LAPTOP                     GOOGLE COLAB
+  ─────────────────               ─────────────────
+  FastAPI          ── internet ──► Ollama + llama3.1:8b
+  Streamlit                        (running on free GPU)
+  ChromaDB
+  SQLite
+  Your PDFs
+
+Right now FastAPI calls Ollama at localhost on your laptop.
+After this setup, FastAPI calls Ollama on Colab through a URL.
+
+
+WHAT URL DOES COLAB GIVE YOU?
+──────────────────────────────
+When you run the Colab notebook, it prints a URL like this:
+
+  https://jungle-lights-hamilton-boston.trycloudflare.com
+
+That URL IS your LLM.
+FastAPI calls that URL instead of localhost.
+That is the only difference.
+
+
+================================================================
+        STEP BY STEP — DO THIS EVERY SESSION
+================================================================
+
+
+PART A — ON GOOGLE COLAB
+──────────────────────────
+
+Step 1.
+  Go to:  colab.research.google.com
+
+Step 2.
+  Click:  File → Upload notebook
+  Upload: TTS_RAG_Colab_LLM.ipynb
+  (this file is inside your TTS-RAG-App folder)
+
+Step 3.  ← VERY IMPORTANT, DO NOT SKIP
+  Click:  Runtime → Change runtime type
+  Select: T4 GPU
+  Click:  Save
+  (if you skip this, the LLM runs on CPU and is still slow)
+
+Step 4.
+  Run Cell 1  →  checks if GPU is detected
+  Run Cell 2  →  installs Ollama and downloads the LLM
+                  FIRST TIME: takes 5 to 8 minutes
+                  AFTER THAT: takes 30 seconds (model is cached)
+  Run Cell 3  →  quick test to confirm LLM works
+  Run Cell 4  →  opens the tunnel, prints your URL
+
+  Cell 4 will print something like this:
+
+  =================================================================
+    TUNNEL READY
+    URL: https://jungle-lights-hamilton-boston.trycloudflare.com
+  =================================================================
+
+  COPY THAT URL. You need it in Part B.
+
+Step 5.
+  Run Cell 5  →  keep-alive, leave it running
+  DO NOT close the Colab tab while using the app.
+
+
+PART B — ON YOUR LAPTOP
+─────────────────────────
+
+Open Terminal 1 and run these commands:
+
+  cd "path\to\TTS-RAG-App"
+  .\venv\Scripts\activate
+  $env:OLLAMA_BASE_URL = "https://YOUR-TUNNEL-URL.trycloudflare.com"
+  $env:OLLAMA_MODEL    = "llama3.1:8b"
+  $env:PDF_FOLDER      = "path\to\your\TTS_Papers"
+  uvicorn api.main:app --host 0.0.0.0 --port 8000
+
+Open Terminal 2 and run:
+
+  cd "path\to\TTS-RAG-App"
+  .\venv\Scripts\activate
+  streamlit run frontend/app.py --server.port 8501
+
+Now open your browser and go to:  http://localhost:8501
+
+Chat is now powered by the Colab GPU. Responses in ~5 seconds.
+
+
+================================================================
+        WHEN COLAB SESSION DIES (every 12 hours max)
+================================================================
+
+Do NOT panic. Your data is all on your laptop, nothing is lost.
+
+Step 1.  Re-run Cell 2, 3, 4, 5 in Colab
+         (Cell 2 will take 30 seconds this time, model is cached)
+
+Step 2.  Cell 4 prints a NEW URL (it changes every session)
+
+Step 3.  In Terminal 1 on your laptop, stop FastAPI (Ctrl+C)
+         Then run:
+
+         $env:OLLAMA_BASE_URL = "PASTE THE NEW URL HERE"
+         uvicorn api.main:app --host 0.0.0.0 --port 8000
+
+Step 4.  Streamlit keeps running, no need to restart it.
+
+Done. App is live again.
+
+
+================================================================
+        HOW TO CHANGE THE LLM MODEL
+================================================================
+
+Open:  TTS_RAG_Colab_LLM.ipynb
+Go to: Cell 2
+First line says:
+
+  MODEL = 'llama3.1:8b'
+
+Change it to any of these (all fit on Colab free GPU):
+
+  MODEL = 'llama3.1:8b'      ← RECOMMENDED. Best balance EN+UR. 4.7 GB.
+  MODEL = 'qwen2.5:14b'     ← Better English/technical. 8.2 GB.
+  MODEL = 'mistral-nemo:12b' ← Strong instruction following. 7.1 GB.
+  MODEL = 'gemma2:9b'       ← Google model. Good quality. 5.4 GB.
+  MODEL = 'llama3.2:3b'     ← Smallest. Fastest. Less accurate. 2.0 GB.
+
+Also update this on your laptop when you start FastAPI:
+  $env:OLLAMA_MODEL = "whatever model you picked"
+
+Both must match.
+
+
+================================================================
+        DO YOU STILL NEED OLLAMA ON YOUR LAPTOP?
+================================================================
+
+NO.
+
+Once Colab is running, you do NOT need Ollama on your laptop.
+Do not run "ollama serve" locally. Leave it off.
+FastAPI will talk to Colab instead.
+
+If you ever want to go back to running everything locally:
+  Just do NOT set $env:OLLAMA_BASE_URL
+  Start Ollama on your laptop normally
+  FastAPI will fall back to localhost automatically
+
+
+================================================================
+        SUMMARY IN 3 LINES
+================================================================
+
+1. Run the notebook on Colab. Copy the URL from Cell 4.
+2. Paste the URL into $env:OLLAMA_BASE_URL before starting FastAPI.
+3. Open localhost:8501 and use the app normally.
+
+================================================================

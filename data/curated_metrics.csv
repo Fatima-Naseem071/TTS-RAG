@@ -1,0 +1,40 @@
+paper_title,year,model_name,MOS,WER,CER,STOI,PESQ,MCD,notes
+Developing High-Quality TTS for Punjabi and Urdu: Benchmarking against MMS Models,2025,Punjabi-Tac1,,18.6,11.2,,,,WER/CER Table 5 whisper ASR; MCD-DTW=7.0
+Developing High-Quality TTS for Punjabi and Urdu: Benchmarking against MMS Models,2025,Punjabi-Tac2+WG,,16.1,9.1,,,6.6,WER/CER Table 5 whisper ASR; MCD-DTW=6.6
+Developing High-Quality TTS for Punjabi and Urdu: Benchmarking against MMS Models,2025,Punjabi-MMS,,31.4,16.1,,,,WER/CER Table 5 whisper ASR; MCD-DTW not computed
+Developing High-Quality TTS for Punjabi and Urdu: Benchmarking against MMS Models,2025,UrduMale-Tac1,,13.1,4.0,,,3.7,WER/CER Table 5; MCD-DTW=3.7
+Developing High-Quality TTS for Punjabi and Urdu: Benchmarking against MMS Models,2025,UrduMale-Tac2+WG,,14.7,5.3,,,3.8,WER/CER Table 5; MCD-DTW=3.8
+Developing High-Quality TTS for Punjabi and Urdu: Benchmarking against MMS Models,2025,UrduMale-MMS,,25.6,10.3,,,,WER/CER Table 5; MCD-DTW not computed
+Developing High-Quality TTS for Punjabi and Urdu: Benchmarking against MMS Models,2025,UrduFemale-Tac1,,16.3,4.0,,,3.4,WER/CER Table 5; MCD-DTW=3.4
+Developing High-Quality TTS for Punjabi and Urdu: Benchmarking against MMS Models,2025,UrduFemale-Tac2+WG,,21.7,9.4,,,3.3,WER/CER Table 5; MCD-DTW=3.3
+Deep Voice 2: Multi-Speaker Neural Text-to-Speech,2018,Deep Voice 2,3.004,,,,,, Human MOS from paper
+QGAN: Low Footprint Quaternion Neural Vocoder for Speech Synthesis,2022,QGAN,3.42,,,0.9486,3.08,27.62, Human MOS + objective metrics
+RobuTrans: A Robust Transformer-Based Text-to-Speech Model,2022,RobuTrans,4.42,,,,,,Human MOS from paper
+VNet: A GAN-based Multi-Tier Discriminator Network for Speech,2024,VNet,3.69,,,,,,Human MOS averaged across conditions
+XTTS: a Massively Multilingual Zero-Shot Text-to-Speech Model,2024,XTTS,4.09,,,,,, UTMOS (neural estimator) — not human MOS
+Letter-to-Sound Conversion for Urdu Text-to-Speech System,2004,Proposed,,,75.85,,,, WER reported on Urdu test set
+F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech,2024,F5-TTS,,2.01,,,,,WER on LibriSpeech test-clean
+Why We Should Report the Details in Subjective Evaluation,2023,System A,3.70,,,,,,One of multiple compared systems
+Why We Should Report the Details in Subjective Evaluation,2023,System B,3.86,,,,,,Highest MOS in the comparison study
+Why We Should Report the Details in Subjective Evaluation,2023,System C,3.02,,,,,,Lowest MOS in the comparison study
+Tacotron: Towards End-to-End Speech Synthesis,2017,Tacotron,3.82,,,,,,Human MOS; outperforms parametric baseline
+Natural TTS Synthesis by Conditioning WaveNet on Mel Spectrogram Predictions,2018,Tacotron2,4.53,,,,,,Human MOS; comparable to 4.58 for professional recording
+FastSpeech 2: Fast and High-Quality End-to-End Text to Speech,2021,FastSpeech2,4.3,,,,,,Human MOS on LJSpeech
+Neural Speech Synthesis with Transformer Network,2019,TransformerTTS,4.36,,,,,,Human MOS with re-centering positional encoding
+MultiSpeech: Multi-Speaker Text to Speech with Transformer,2020,MultiSpeech,4.02,,,,,,Human MOS on VCTK dataset
+FLY-TTS: Fast Lightweight and High-Quality End-to-End Text-to-Speech,2024,FLY-TTS,4.12,,,,,,Human MOS CI +/-0.09 on LJSpeech (Interspeech 2024)
+Kurdish End-to-End Speech Synthesis Using Deep Neural Networks,2024,Kurdish-DNN-TTS,4.78,,,,,,Best human MOS (experiment 2; 5-point scale native speakers)
+CosyVoice 3: Towards In-the-wild Speech Generation,2025,CosyVoice3,,1.45,,,,,WER on LibriSpeech test-en
+Spark-TTS: An Efficient LLM-Based Text-to-Speech Model,2025,Spark-TTS,4.35,,,,,,UTMOS (neural estimator); CosyVoice2 scored 4.23 for comparison
+ITAcotron 2: the Power of Transfer Learning in Italian TTS,,ITAcotron2,4.15,,,,,,Intelligibility MOS; ground truth was 4.43
+An Emotion Speech Synthesis Method Based on VITS,2023,VITS (Biaobei),,8.1,,,,,WER on Biaobei Chinese dataset (baseline)
+An Emotion Speech Synthesis Method Based on VITS,2023,Emo-VITS (Biaobei),,9.2,,,,,WER on Biaobei Chinese dataset; emotion causes slight WER increase
+Training of VITS Model for Stutter-Aware TTS,,VITS-Stutter-Proposed,,,,,,10.47,MCD proposed method vs 10.76 pre-trained baseline
+TTS-Portuguese Corpus,2021,Mozilla-TTS (Portuguese),4.02,,,,,,Best MOS in evaluation (Experiment 2 Mozilla TTS)
+Impacts of Vocoder Selection on Tacotron-based Nepali TTS,,Tac2+MelGAN (Nepali),4.245,,,,,,MOS on Nepali OpenSLR dataset
+Performance Comparison of Vocoder Technology for Korean TTS,2020,WaveNet (Korean),4.37,,,,,,Human MOS Korean TTS system
+Performance Comparison of Vocoder Technology for Korean TTS,2020,WaveRNN (Korean),4.36,,,,,,Human MOS Korean TTS system
+Performance Comparison of Vocoder Technology for Korean TTS,2020,WaveGlow (Korean),4.1,,,,,,Human MOS Korean TTS system
+The Huya Multi-Speaker and Multi-Style Speech Synthesis System,2020,Huya-Bilingual,3.75,,,,,,MOS on bilingual corpus Track 1B
+Development and Evaluation of Speech Synthesis System Based on Deep Learning Models,2021,Tacotron (Deep Learning Eval),3.49,,,,,,Human MOS slightly outperforms DC-TTS
+Development and Evaluation of Speech Synthesis System Based on Deep Learning Models,2021,DC-TTS,3.36,,,,,,Human MOS fair quality; perceptible but slightly annoying distortion

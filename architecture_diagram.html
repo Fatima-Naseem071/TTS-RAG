@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1400">
+<title>TTS RAG System — Architecture Diagram</title>
+<style>
+/* ====================================================
+   DESIGN TOKENS
+   ==================================================== */
+:root {
+  --ground:        #0D1117;
+  --surface:       #161B22;
+  --surface2:      #21262D;
+  --border:        #30363D;
+  --text:          #E6EDF3;
+  --muted:         #8B949E;
+
+  --ui:            #58A6FF;
+  --ui-bg:         #1C2B3E;
+  --ui-border:     #2D4A6B;
+
+  --agent:         #3FB950;
+  --agent-bg:      #1A2F1D;
+  --agent-border:  #2D4A30;
+
+  --store:         #F78166;
+  --store-bg:      #2D1A16;
+  --store-border:  #4A2A22;
+
+  --ml:            #BC8CFF;
+  --ml-bg:         #231633;
+  --ml-border:     #3D2555;
+
+  --ingest:        #8B949E;
+  --ingest-bg:     #1C2128;
+  --ingest-border: #2D3540;
+
+  --router:        #E3B341;
+  --router-bg:     #2A2000;
+  --router-border: #4A3800;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --ground:        #F6F8FA;
+    --surface:       #FFFFFF;
+    --surface2:      #F0F2F5;
+    --border:        #D0D7DE;
+    --text:          #1A1E2E;
+    --muted:         #57606A;
+    --ui:            #0969DA;
+    --ui-bg:         #DFF0FF;
+    --ui-border:     #B6D7FF;
+    --agent:         #1A7F37;
+    --agent-bg:      #DAFBE1;
+    --agent-border:  #82E0A0;
+    --store:         #CF3113;
+    --store-bg:      #FFEBE9;
+    --store-border:  #FFB4AC;
+    --ml:            #6E40C9;
+    --ml-bg:         #F3EEFF;
+    --ml-border:     #C7A6FF;
+    --ingest:        #57606A;
+    --ingest-bg:     #F6F8FA;
+    --ingest-border: #D0D7DE;
+    --router:        #9A6700;
+    --router-bg:     #FFF8C5;
+    --router-border: #F2D18B;
+  }
+}
+
+:root[data-theme="light"] {
+  --ground:        #F6F8FA;
+  --surface:       #FFFFFF;
+  --surface2:      #F0F2F5;
+  --border:        #D0D7DE;
+  --text:          #1A1E2E;
+  --muted:         #57606A;
+  --ui:            #0969DA;
+  --ui-bg:         #DFF0FF;
+  --ui-border:     #B6D7FF;
+  --agent:         #1A7F37;
+  --agent-bg:      #DAFBE1;
+  --agent-border:  #82E0A0;
+  --store:         #CF3113;
+  --store-bg:      #FFEBE9;
+  --store-border:  #FFB4AC;
+  --ml:            #6E40C9;
+  --ml-bg:         #F3EEFF;
+  --ml-border:     #C7A6FF;
+  --ingest:        #57606A;
+  --ingest-bg:     #F6F8FA;
+  --ingest-border: #D0D7DE;
+  --router:        #9A6700;
+  --router-bg:     #FFF8C5;
+  --router-border: #F2D18B;
+}
+
+:root[data-theme="dark"] {
+  --ground:        #0D1117;
+  --surface:       #161B22;
+  --surface2:      #21262D;
+  --border:        #30363D;
+  --text:          #E6EDF3;
+  --muted:         #8B949E;
+  --ui:            #58A6FF;
+  --ui-bg:         #1C2B3E;
+  --ui-border:     #2D4A6B;
+  --agent:         #3FB950;
+  --agent-bg:      #1A2F1D;
+  --agent-border:  #2D4A30;
+  --store:         #F78166;
+  --store-bg:      #2D1A16;
+  --store-border:  #4A2A22;
+  --ml:            #BC8CFF;
+  --ml-bg:         #231633;
+  --ml-border:     #3D2555;
+  --ingest:        #8B949E;
+  --ingest-bg:     #1C2128;
+  --ingest-border: #2D3540;
+  --router:        #E3B341;
+  --router-bg:     #2A2000;
+  --router-border: #4A3800;
+}
+
+/* ====================================================
+   RESET & BASE
+   ==================================================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--ground);
+  color: var(--text);
+  min-width: 1400px;
+  padding: 36px 44px 80px;
+  line-height: 1.5;
+}
+
+code, .mono {
+  font-family: 'Consolas', 'Cascadia Code', 'Courier New', monospace;
+}
+
+/* ====================================================
+   HEADER
+   ==================================================== */
+header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.header-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  margin-bottom: 5px;
+  text-wrap: balance;
+}
+
+.header-sub {
+  font-size: 12.5px;
+  color: var(--muted);
+  font-family: 'Consolas', monospace;
+}
+
+.theme-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: inherit;
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+.theme-btn:hover { color: var(--text); border-color: var(--muted); }
+
+/* ====================================================
+   LEGEND
+   ==================================================== */
+.legend {
+  display: flex;
+  gap: 22px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.lchip {
+  width: 11px; height: 11px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.lc-ui     { background: var(--ui); }
+.lc-router { background: var(--router); }
+.lc-agent  { background: var(--agent); }
+.lc-store  { background: var(--store); }
+.lc-ml     { background: var(--ml); }
+.lc-ingest { background: var(--ingest); }
+
+/* ====================================================
+   SECTION SHELL
+   ==================================================== */
+.section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 22px 26px;
+  margin-bottom: 18px;
+}
+
+.eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-family: 'Consolas', monospace;
+  margin-bottom: 18px;
+}
+
+/* ====================================================
+   SECTION 1 — TOP-LEVEL FLOW
+   ==================================================== */
+.top-flow {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.fn {
+  border-radius: 8px;
+  padding: 11px 16px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: center;
+  flex-shrink: 0;
+  line-height: 1.3;
+}
+.fn small {
+  display: block;
+  font-size: 10px;
+  font-weight: 400;
+  opacity: 0.72;
+  margin-top: 3px;
+  font-family: 'Consolas', monospace;
+}
+
+.fn-ui  { background: var(--ui-bg);     border: 1.5px solid var(--ui-border);     color: var(--ui); }
+.fn-ag  { background: var(--agent-bg);  border: 1.5px solid var(--agent-border);  color: var(--agent); }
+.fn-rt  { background: var(--router-bg); border: 1.5px solid var(--router-border); color: var(--router); }
+
+.arr { color: var(--muted); font-size: 15px; padding: 0 7px; flex-shrink: 0; }
+
+/* ====================================================
+   SECTION 2 — ROUTER
+   ==================================================== */
+.section-router { border-left: 3px solid var(--router); }
+
+.router-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.r-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+
+.r-card h4 {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--router);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 10px;
+  font-family: 'Consolas', monospace;
+}
+
+.r-card ul { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+
+.r-card li {
+  font-size: 12px;
+  color: var(--muted);
+  padding-left: 14px;
+  position: relative;
+  line-height: 1.4;
+}
+.r-card li::before { content: '›'; position: absolute; left: 0; color: var(--router); font-weight: 700; }
+
+.route-out {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.route-label { font-size: 11px; color: var(--muted); }
+
+.rbadge {
+  padding: 4px 11px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: 'Consolas', monospace;
+}
+.rb-rag  { background: var(--agent-bg);  border: 1px solid var(--agent-border);  color: var(--agent); }
+.rb-ana  { background: var(--ui-bg);     border: 1px solid var(--ui-border);     color: var(--ui); }
+.rb-pre  { background: var(--ml-bg);     border: 1px solid var(--ml-border);     color: var(--ml); }
+.rb-oos  { background: var(--store-bg);  border: 1px solid var(--store-border);  color: var(--store); }
+
+/* ====================================================
+   SECTION 3 — AGENT GRID
+   ==================================================== */
+.agent-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.ag-card {
+  border-radius: 10px;
+  padding: 18px 16px;
+  border: 1px solid;
+}
+
+.ag-ret { background: var(--agent-bg);  border-color: var(--agent-border); }
+.ag-ana { background: var(--ui-bg);     border-color: var(--ui-border); }
+.ag-pre { background: var(--ml-bg);     border-color: var(--ml-border); }
+.ag-oos { background: var(--store-bg);  border-color: var(--store-border); }
+
+.ag-card h3 {
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.ag-ret h3 { color: var(--agent); }
+.ag-ana h3 { color: var(--ui); }
+.ag-pre h3 { color: var(--ml); }
+.ag-oos h3 { color: var(--store); }
+
+.step-list { display: flex; flex-direction: column; gap: 8px; }
+
+.step {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+}
+
+.sn {
+  font-family: 'Consolas', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  width: 19px;
+  height: 19px;
+  min-width: 19px;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.ag-ret .sn { background: rgba(63,185,80,0.18);  color: var(--agent); }
+.ag-ana .sn { background: rgba(88,166,255,0.18); color: var(--ui); }
+.ag-pre .sn { background: rgba(188,140,255,0.18);color: var(--ml); }
+.ag-oos .sn { background: rgba(247,129,102,0.18);color: var(--store); }
+
+.st { font-size: 12px; color: var(--text); line-height: 1.35; }
+.sd { font-size: 10.5px; color: var(--muted); font-family: 'Consolas', monospace; margin-top: 2px; }
+
+/* ====================================================
+   SECTION 4 — RESPONSE AGENT
+   ==================================================== */
+.section-response { border-left: 3px solid var(--agent); }
+
+.resp-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0;
+}
+
+.resp-step {
+  padding: 14px 14px 14px 16px;
+  border-right: 1px dashed var(--border);
+}
+.resp-step:last-child { border-right: none; }
+
+.rs-n {
+  font-family: 'Consolas', monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--agent);
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+.rs-h {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 5px;
+}
+.rs-d {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+/* ====================================================
+   SECTION 5 — DATA STORES
+   ==================================================== */
+.stores-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.st-card {
+  border-radius: 10px;
+  padding: 18px;
+  border: 1px solid;
+}
+.st-chroma { background: var(--store-bg);  border-color: var(--store-border); }
+.st-sqlite { background: var(--router-bg); border-color: var(--router-border); }
+.st-pkl    { background: var(--ml-bg);     border-color: var(--ml-border); }
+.st-ollama { background: var(--ui-bg);     border-color: var(--ui-border); }
+
+.st-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+.st-chroma h3 { color: var(--store); }
+.st-sqlite h3 { color: var(--router); }
+.st-pkl    h3 { color: var(--ml); }
+.st-ollama h3 { color: var(--ui); }
+
+.st-path {
+  font-family: 'Consolas', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+
+.big-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.stat-n {
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.st-chroma .stat-n { color: var(--store); }
+.st-sqlite .stat-n { color: var(--router); }
+.st-pkl    .stat-n { color: var(--ml); }
+.st-ollama .stat-n { color: var(--ui); }
+
+.stat-u { font-size: 12px; color: var(--muted); }
+
+.st-detail { font-size: 11.5px; color: var(--muted); line-height: 1.6; }
+.st-detail b { color: var(--text); font-weight: 600; }
+
+/* ====================================================
+   SECTION 6 — INGESTION
+   ==================================================== */
+.section-ingest { border-left: 3px solid var(--ingest); }
+
+.ingest-flow {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.ig-step { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+
+.ig-box {
+  background: var(--ingest-bg);
+  border: 1.5px solid var(--ingest-border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ingest);
+  text-align: center;
+  min-width: 115px;
+  white-space: nowrap;
+}
+
+.ig-detail {
+  font-size: 10px;
+  color: var(--muted);
+  text-align: center;
+  max-width: 120px;
+  margin-top: 7px;
+  line-height: 1.4;
+}
+
+.ig-arr {
+  color: var(--muted);
+  font-size: 14px;
+  align-self: center;
+  padding: 0 6px;
+  padding-bottom: 30px; /* optical align with box, above the label */
+  flex-shrink: 0;
+}
+
+/* branch down from embedder to both stores */
+.ig-branch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  padding-bottom: 30px;
+  align-self: center;
+  gap: 4px;
+}
+.ig-branch-line {
+  width: 1px;
+  background: var(--border);
+  height: 18px;
+}
+.ig-branch-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+/* ====================================================
+   UTILITY
+   ==================================================== */
+.tag {
+  display: inline-block;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0 5px;
+  font-size: 10px;
+  font-family: 'Consolas', monospace;
+  color: var(--muted);
+  vertical-align: middle;
+}
+
+.divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 18px 0 16px;
+}
+
+</style>
+</head>
+<body>
+
+<!-- ================================================
+     HEADER
+     ================================================ -->
+<header>
+  <div>
+    <div class="header-title">TTS RAG System — Architecture Diagram</div>
+    <div class="header-sub">On-premise · multilingual (EN + UR) · multi-agent · FastAPI + LangGraph + Ollama · LLM: local llama3.2:1b or Colab llama3.1:8b</div>
+  </div>
+  <button class="theme-btn" onclick="
+    const r=document.documentElement;
+    r.setAttribute('data-theme', r.getAttribute('data-theme')==='dark'?'light':'dark');
+  ">Toggle theme</button>
+</header>
+
+<!-- LEGEND -->
+<div class="legend">
+  <div class="legend-item"><div class="lchip lc-ui"></div>UI / API</div>
+  <div class="legend-item"><div class="lchip lc-router"></div>Router Agent</div>
+  <div class="legend-item"><div class="lchip lc-agent"></div>Processing Agents</div>
+  <div class="legend-item"><div class="lchip lc-store"></div>Data Stores</div>
+  <div class="legend-item"><div class="lchip lc-ml"></div>ML Models</div>
+  <div class="legend-item"><div class="lchip lc-ingest"></div>Ingestion Pipeline</div>
+</div>
+
+
+<!-- ================================================
+     SECTION 1 — END-TO-END FLOW
+     ================================================ -->
+<div class="section">
+  <div class="eyebrow">01 — End-to-End Query Flow</div>
+  <div class="top-flow">
+    <div class="fn fn-ui">User<small>browser</small></div>
+    <div class="arr">→</div>
+    <div class="fn fn-ui">Streamlit UI<small>localhost:8501</small></div>
+    <div class="arr">→</div>
+    <div class="fn fn-ui">FastAPI Backend<small>localhost:8000  /chat</small></div>
+    <div class="arr">→</div>
+    <div class="fn fn-ag">LangGraph<small>StateGraph · TypedDict state</small></div>
+    <div class="arr">→</div>
+    <div class="fn fn-rt">Router Agent<small>langdetect + keyword + LLM</small></div>
+    <div class="arr">→</div>
+    <div class="fn fn-ag">Processing Agent<small>RAG / Analytics / Predictive / OOS</small></div>
+    <div class="arr">→</div>
+    <div class="fn fn-ag">Response Agent<small>llama3.2:1b local · llama3.1:8b Colab</small></div>
+    <div class="arr">→</div>
+    <div class="fn fn-ui">FastAPI<small>JSON + sources</small></div>
+    <div class="arr">→</div>
+    <div class="fn fn-ui">Streamlit<small>citations · RTL for Urdu</small></div>
+    <div class="arr">→</div>
+    <div class="fn fn-ui">User<small>answer displayed</small></div>
+  </div>
+</div>
+
+
+<!-- ================================================
+     SECTION 2 — ROUTER AGENT
+     ================================================ -->
+<div class="section section-router">
+  <div class="eyebrow">02 — Router Agent Detail</div>
+  <div class="router-grid">
+
+    <div class="r-card">
+      <h4>Language Detection</h4>
+      <ul>
+        <li>langdetect applied to raw query text</li>
+        <li>DetectorFactory.seed = 0 for reproducibility</li>
+        <li>Returns ISO 639-1 code: <span class="tag">en</span> or <span class="tag">ur</span></li>
+        <li>Gracefully defaults to <span class="tag">en</span> on LangDetectException</li>
+        <li>Language stored in LangGraph state — read by all downstream agents</li>
+      </ul>
+    </div>
+
+    <div class="r-card">
+      <h4>Intent — Keyword Fast Path</h4>
+      <ul>
+        <li>Regex runs before any LLM call — zero latency</li>
+        <li>Greeting (hi / hello / سلام) → friendly reply, skips LLM entirely</li>
+        <li>Analytics: compare, trend, chart, benchmark, average, rank, موازنہ, اوسط…</li>
+        <li>Predictive: predict, forecast, estimate, what-if, پیش گوئی…</li>
+        <li>Out-of-scope: weather, recipe, sport, bitcoin, موسم, کھانا…</li>
+        <li>Returns immediately if any keyword matches</li>
+      </ul>
+    </div>
+
+    <div class="r-card">
+      <h4>Intent — LLM Fallback</h4>
+      <ul>
+        <li>Only triggered when keywords are ambiguous</li>
+        <li>Calls Ollama llama3.2:1b at temperature = 0</li>
+        <li>System prompt enforces single-word classification</li>
+        <li>Parses response for one of four valid labels</li>
+        <li>Safe default: <span class="tag">rag</span> if parsing fails</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <div class="route-out">
+    <span class="route-label">Routes to →</span>
+    <span class="rbadge rb-rag">rag → Retrieval Agent</span>
+    <span class="rbadge rb-ana">analytics → Analytics Agent</span>
+    <span class="rbadge rb-pre">predictive → Predictive Agent</span>
+    <span class="rbadge rb-oos">out_of_scope → Out-of-Scope Agent</span>
+  </div>
+</div>
+
+
+<!-- ================================================
+     SECTION 3 — FOUR PARALLEL AGENTS
+     ================================================ -->
+<div class="section">
+  <div class="eyebrow">03 — Processing Agents  ·  parallel branches from Router</div>
+  <div class="agent-grid">
+
+    <!-- RETRIEVAL -->
+    <div class="ag-card ag-ret">
+      <h3>🔍  Retrieval Agent</h3>
+      <div class="step-list">
+        <div class="step">
+          <div class="sn">1</div>
+          <div><div class="st">Query received from Router</div></div>
+        </div>
+        <div class="step">
+          <div class="sn">2</div>
+          <div>
+            <div class="st">Query embedded via multilingual model</div>
+            <div class="sd">paraphrase-multilingual-MiniLM-L12-v2 · 384-dim vector</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="sn">3</div>
+          <div>
+            <div class="st">ChromaDB cosine similarity search</div>
+            <div class="sd">2,414 chunks · cosine space · top 20 retrieved</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="sn">4</div>
+          <div>
+            <div class="st">BM25 keyword search on same corpus</div>
+            <div class="sd">rank_bm25.BM25Okapi · tokenised chunk texts</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="sn">5</div>
+          <div>
+            <div class="st">Hybrid reranking</div>
+            <div class="sd">cosine_sim = 1 − dist/2  ·  score = 0.7×cosine + 0.3×BM25</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="sn">6</div>
+          <div>
+            <div class="st">Top 5 chunks selected by combined score</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="sn">7</div>
+          <div>
+            <div class="st">Chunks + metadata passed to Response Agent</div>
+            <div class="sd">paper_title · section · year · authors · score</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div class="ag-card ag-ana">
+      <h3>📊  Analytics Agent</h3>
+      <div class="step-list">
+        <div class="step">
+          <div class="sn">1</div>
+          <div><div class="st">Query received from Router</div></div>
+        </div>
+        <div class="step">
+          <div class="sn">2</div>
+          <div>
+            <div class="st">Load curated benchmark CSV</div>
+            <div class="sd">data/curated_metrics.csv · 35+ manually verified rows · MOS · WER · CER · STOI · PESQ · MCD</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="sn">3</div>
+          <div>
+            <div class="st">Per-metric bar charts generated</div>
+            <div class="sd">One chart per metric · model_name on X-axis · colour-coded</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="sn">4</div>
+          <div>
+            <div class="st">Year-wise MOS trend line chart</div>
+            <div class="sd">groupby year · mean MOS · shows improvement over time</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="sn">5</div>
+          <div>
+            <div class="st">Summary table generated</div>
+            <div class="sd">All models · all metrics · sorted by MOS desc</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="sn">6</div>
+          <div>
+            <div class="st">Charts + summary passed to Response Agent</div>
+            <div class="sd">Plotly JSON via fig.to_json() · rendered in Streamlit</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PREDICTIVE -->
+    <div class="ag-card ag-pre">
+      <h3>🔮  Predictive Agent</h3>
+      <div class="step-list">
+        <div class="step">
+          <div class="sn">1</div>
+          <div><div class="st">Query received from Router</div></div>
+        </div>
+        <div class="step">
+          <div class="sn">2</div>
+          <div>
+            <div class="st">Numeric features discovered from SQLite</div>
+            <div class="sd">Runtime scan of all registered table columns</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="sn">3</div>
+          <div>
+            <div class="st">XGBoost model loaded from disk</div>
+            <div class="sd">models/xgboost_model.pkl · includes StandardScaler</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="sn">4</div>
+          <div>
+            <div class="st">Feature values extracted from NL query</div>
+            <div class="sd">Ollama parses numeric values from user text</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="sn">5</div>
+          <div>
+            <div class="st">Prediction computed</div>
+            <div class="sd">Missing features filled with training means</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="sn">6</div>
+          <div>
+            <div class="st">Result + R² + feature importances → Response Agent</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OUT-OF-SCOPE -->
+    <div class="ag-card ag-oos">
+      <h3>🚫  Out-of-Scope Agent</h3>
+      <div class="step-list">
+        <div class="step">
+          <div class="sn">1</div>
+          <div>
+            <div class="st">Query received — intent = out_of_scope</div>
+            <div class="sd">Triggered by keyword match or LLM classification</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="sn">2</div>
+          <div>
+            <div class="st">Greeting check on raw query</div>
+            <div class="sd">Regex matches hi / hello / hey / سلام → friendly greeting returned instead of refusal</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="sn">3</div>
+          <div>
+            <div class="st">Language flag read from LangGraph state</div>
+            <div class="sd">en or ur — set by Router Agent</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="sn">4</div>
+          <div>
+            <div class="st">Pre-written response returned</div>
+            <div class="sd">Greeting or polite refusal · EN / UR template · no LLM call</div>
+          </div>
+        </div>
+        <div class="step" style="margin-top:6px;padding-top:10px;border-top:1px dashed rgba(247,129,102,0.25)">
+          <div class="sn" style="background:rgba(63,185,80,0.18);color:var(--agent)">✓</div>
+          <div><div class="st" style="color:var(--muted)">Zero latency · no model inference required</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ================================================
+     SECTION 4 — RESPONSE AGENT
+     ================================================ -->
+<div class="section section-response">
+  <div class="eyebrow">04 — Response Agent  ·  receives output from whichever processing agent ran</div>
+  <div class="resp-grid">
+
+    <div class="resp-step">
+      <div class="rs-n">STEP 01</div>
+      <div class="rs-h">Receive Context</div>
+      <div class="rs-d">Retrieved chunks / analytics summary / prediction result received from processing agent via LangGraph state</div>
+    </div>
+
+    <div class="resp-step">
+      <div class="rs-n">STEP 02</div>
+      <div class="rs-h">Read Language</div>
+      <div class="rs-d">Reads <span class="tag">detected_language</span> from graph state — set earlier by Router. Drives response language selection.</div>
+    </div>
+
+    <div class="resp-step">
+      <div class="rs-n">STEP 03</div>
+      <div class="rs-h">Build Prompt</div>
+      <div class="rs-d">System prompt filled with retrieved context + critical instruction: "respond in the EXACT SAME LANGUAGE as the user query"</div>
+    </div>
+
+    <div class="resp-step">
+      <div class="rs-n">STEP 04</div>
+      <div class="rs-h">Call Ollama</div>
+      <div class="rs-d">ollama.Client(host=OLLAMA_BASE_URL).chat() · temp 0.7 RAG / 0.5 analytics · local 11434 or Colab tunnel URL</div>
+    </div>
+
+    <div class="resp-step">
+      <div class="rs-n">STEP 05</div>
+      <div class="rs-h">LLM Generates</div>
+      <div class="rs-d">Response in detected language. Urdu text rendered RTL in Streamlit via CSS <span class="tag">direction:rtl</span></div>
+    </div>
+
+    <div class="resp-step">
+      <div class="rs-n">STEP 06</div>
+      <div class="rs-h">Return + Citations</div>
+      <div class="rs-d">Response text + source list (paper_title · section · score) returned through LangGraph → FastAPI → Streamlit UI</div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ================================================
+     SECTION 5 — DATA STORES
+     ================================================ -->
+<div class="section">
+  <div class="eyebrow">05 — Data Stores</div>
+  <div class="stores-grid">
+
+    <div class="st-card st-chroma">
+      <h3>ChromaDB</h3>
+      <div class="st-path">data/chroma_db/  ·  hnsw:space = cosine</div>
+      <div class="big-stat"><span class="stat-n">2,414</span><span class="stat-u">chunks indexed</span></div>
+      <div class="st-detail">
+        <b>Metadata per chunk</b><br>
+        paper_title · section · year · authors · chunk_index · language<br><br>
+        <b>Embeddings</b><br>
+        384-dim float32 vectors<br>
+        paraphrase-multilingual-MiniLM-L12-v2<br><br>
+        <b>Used by</b>  Retrieval Agent (cosine search)
+      </div>
+    </div>
+
+    <div class="st-card st-sqlite">
+      <h3>SQLite</h3>
+      <div class="st-path">data/papers.db  ·  dynamic schema</div>
+      <div class="big-stat"><span class="stat-n">205</span><span class="stat-u">tables stored</span></div>
+      <div class="st-detail">
+        <b>table_registry</b><br>
+        Stores table_name · paper_title · year · page_number · columns_json<br><br>
+        <b>Each data table</b><br>
+        paper_title · year · page_number + extracted columns (no fixed schema)<br><br>
+        <b>Used by</b>  Predictive Agent (XGBoost training data)
+      </div>
+    </div>
+
+    <div class="st-card st-pkl">
+      <h3>XGBoost Model</h3>
+      <div class="st-path">models/xgboost_model.pkl</div>
+      <div class="big-stat"><span class="stat-n">pkl</span><span class="stat-u">pickle file</span></div>
+      <div class="st-detail">
+        <b>Saved fields</b><br>
+        model · StandardScaler · feature_cols · target_col · R² · feature_means · feature_importances<br><br>
+        <b>Trained on</b><br>
+        Numeric columns discovered at runtime from all 205 SQLite tables<br><br>
+        <b>Used by</b>  Predictive Agent
+      </div>
+    </div>
+
+    <div class="st-card st-ollama">
+      <h3>Ollama LLM</h3>
+      <div class="st-path">OLLAMA_BASE_URL env var · local or Colab tunnel</div>
+      <div class="big-stat"><span class="stat-n">1B / 8B</span><span class="stat-u">parameters</span></div>
+      <div class="st-detail">
+        <b>Local (CPU)</b>  llama3.2:1b · 1.3 GB · Q4_0 · ~30–60 s/query<br>
+        <b>Colab T4 GPU</b>  llama3.1:8b · 4.7 GB · ~3–5 s/query<br><br>
+        <b>Colab tunnel</b><br>
+        Free Cloudflare trycloudflare.com URL<br>
+        Set via <span class="tag">$env:OLLAMA_BASE_URL</span><br><br>
+        <b>Used by</b><br>
+        Router Agent — intent fallback (temp 0)<br>
+        Response Agent — answer generation (EN + UR)<br>
+        Predictive Agent — NL feature parsing
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ================================================
+     SECTION 6 — INGESTION PIPELINE
+     ================================================ -->
+<div class="section section-ingest">
+  <div class="eyebrow">06 — Ingestion Pipeline  ·  python ingest.py  ·  run once (or when new papers are added)</div>
+  <div class="ingest-flow">
+
+    <div class="ig-step">
+      <div class="ig-box">PDF Folder</div>
+      <div class="ig-detail">TTS research papers (PDFs)</div>
+    </div>
+    <div class="ig-arr">→</div>
+
+    <div class="ig-step">
+      <div class="ig-box">PyMuPDF</div>
+      <div class="ig-detail">Full text extracted page-by-page</div>
+    </div>
+    <div class="ig-arr">→</div>
+
+    <div class="ig-step">
+      <div class="ig-box">Title Extractor</div>
+      <div class="ig-detail">4-tier: plain text → font-size → PDF metadata → filename fallback</div>
+    </div>
+    <div class="ig-arr">→</div>
+
+    <div class="ig-step">
+      <div class="ig-box">pdfplumber</div>
+      <div class="ig-detail">Table extraction · dynamic columns · header deduplication</div>
+    </div>
+    <div class="ig-arr">→</div>
+
+    <div class="ig-step">
+      <div class="ig-box">Chunker</div>
+      <div class="ig-detail">Section-aware regex headings · 512 tokens · 50 overlap</div>
+    </div>
+    <div class="ig-arr">→</div>
+
+    <div class="ig-step">
+      <div class="ig-box">Embedder</div>
+      <div class="ig-detail">MiniLM-L3-v2 · 384 dims · batch_size=32</div>
+    </div>
+    <div class="ig-arr">→</div>
+
+    <div class="ig-step">
+      <div class="ig-box">ChromaDB</div>
+      <div class="ig-detail">Chunks stored with paper_title · section · year · authors</div>
+    </div>
+
+    <div class="ig-arr" style="color:var(--border)">+</div>
+
+    <div class="ig-step">
+      <div class="ig-box">SQLite</div>
+      <div class="ig-detail">Tables stored dynamically via table_registry</div>
+    </div>
+    <div class="ig-arr">→</div>
+
+    <div class="ig-step">
+      <div class="ig-box">Text Metric Extractor</div>
+      <div class="ig-detail">scripts/extract_text_metrics.py · scans PDF text for MOS/WER/CER/STOI/PESQ/MCD · stops at References · only-new flag</div>
+    </div>
+    <div class="ig-arr">→</div>
+
+    <div class="ig-step">
+      <div class="ig-box">curated_metrics.csv</div>
+      <div class="ig-detail">Auto-merged into data/curated_metrics.csv · used by Analytics Agent</div>
+    </div>
+    <div class="ig-arr">→</div>
+
+    <div class="ig-step">
+      <div class="ig-box">XGBoost Train</div>
+      <div class="ig-detail">Numeric cols from SQLite · StandardScaler · model saved to pkl</div>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

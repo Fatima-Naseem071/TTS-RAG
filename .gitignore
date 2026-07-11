@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environment
+venv/
+.venv/
+env/
+.env
+
+# Generated data — large binaries not suitable for git
+data/chroma_db/
+data/papers.db
+data/text_extracted_metrics.csv
+models/xgboost_model.pkl
+
+# Keep curated_metrics.csv — it's manually maintained and small
+!data/curated_metrics.csv
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Claude Code internal
+.claude/
+
+# Backup / duplicate files
+*- Copy.*
+*.bak
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+*.txt.bak
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
