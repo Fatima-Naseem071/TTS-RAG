@@ -20,7 +20,7 @@ PDF Corpus (TTS Research Papers)
         ├─► PyMuPDF         — full text extraction
         ├─► pdfplumber      — table extraction → SQLite
         ├─► Chunker         — section-aware, 512 tokens / 50 overlap
-        ├─► MiniLM Embedder — paraphrase-multilingual-MiniLM-L3-v2 (384-dim)
+        ├─► MiniLM Embedder — paraphrase-multilingual-MiniLM-L12-v2 (384-dim)
         ├─► ChromaDB        — vector store (cosine similarity)
         └─► Text Metric Extractor — scans PDF text for MOS/WER/CER/STOI/PESQ/MCD
                                     auto-merges into data/curated_metrics.csv
@@ -33,7 +33,7 @@ User Query (English / اردو)
         │     ├─ rag          → Retrieval Agent
         │     ├─ analytics    → Analytics Agent
         │     └─ predictive   → Predictive Agent
-        ├─► Retrieval Agent   — hybrid search: 70% cosine + 30% BM25, top 5 of 20
+        ├─► Retrieval Agent   — true hybrid: full-corpus BM25 + ChromaDB cosine, merged with RRF (k=60), top 7
         ├─► Analytics Agent   — reads curated_metrics.csv → Plotly charts
         ├─► Predictive Agent  — XGBoost trained on SQLite table data
         └─► Response Agent    — Ollama LLM (responds in query language, no preamble)
@@ -73,10 +73,10 @@ TTS-RAG-App/
 ├── ingestion/
 │   ├── pdf_extractor.py   # PyMuPDF text + pdfplumber tables
 │   ├── chunker.py         # Section-aware chunking
-│   ├── embedder.py        # paraphrase-multilingual-MiniLM-L3-v2
+│   ├── embedder.py        # paraphrase-multilingual-MiniLM-L12-v2
 │   └── indexer.py         # ChromaDB + SQLite storage
 ├── prompts/
-│   └── templates.py       # All LLM prompt templates (OLLAMA_BASE_URL / OLLAMA_MODEL)
+│   └── templates.py       # All LLM prompt templates (OLLAMA_BASE_URL / OLLAMA_MODEL / DOMAIN)
 ├── scripts/
 │   └── extract_text_metrics.py  # Scans PDF text for metrics, merges into CSV
 ├── data/
@@ -109,8 +109,8 @@ TTS-RAG-App/
 ### 1. Clone & create virtual environment
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/TTS-RAG-App.git
-cd TTS-RAG-App
+git clone https://github.com/Fatima-Naseem071/Research-RAG.git
+cd Research-RAG
 python -m venv venv
 ```
 
@@ -130,21 +130,23 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-> The embedding model (`paraphrase-multilingual-MiniLM-L3-v2`) downloads automatically on first run and is cached locally — no internet needed after that.
+> The embedding model (`paraphrase-multilingual-MiniLM-L12-v2`) downloads automatically on first run and is cached locally — no internet needed after that.
 
 ### 3. Set your PDF folder path
 
-In two places, update the path to where your TTS paper PDFs live:
+Set the `PDF_FOLDER` env var before running — no source files need editing:
 
-**`ingest.py` line 19:**
-```python
-DEFAULT_PDF_FOLDER = r"C:\path\to\your\TTS_Papers"
+```powershell
+# Windows
+$env:PDF_FOLDER = "C:\path\to\your\papers"
 ```
 
-**`api/main.py` line 25:**
-```python
-PDF_FOLDER = r"C:\path\to\your\TTS_Papers"
+```bash
+# macOS / Linux
+export PDF_FOLDER="/path/to/your/papers"
 ```
+
+The default if unset is `./papers` (a `papers/` folder next to the project root).
 
 ### 4. Choose your LLM mode
 
@@ -204,12 +206,12 @@ Open **http://localhost:8501**
 
 ## Colab GPU Setup (Recommended)
 
-Runs `llama3.1:8b` on a free T4 GPU. All your data stays local — only LLM inference moves to Colab.
+Runs `qwen2.5:14b` on a free T4 GPU. All your data stays local — only LLM inference moves to Colab.
 
 ```
 YOUR MACHINE                    GOOGLE COLAB (free T4 GPU)
 ─────────────────               ─────────────────────────
-FastAPI   ──── internet ────►  Ollama + llama3.1:8b
+FastAPI   ──── internet ────►  Ollama + qwen2.5:14b
 Streamlit
 ChromaDB
 SQLite
@@ -287,15 +289,15 @@ Auto-generated charts from `data/curated_metrics.csv`:
 
 | Component | Technology |
 |---|---|
-| LLM | Ollama — `llama3.2:1b` (local) or `llama3.1:8b` (Colab) |
-| Embeddings | `paraphrase-multilingual-MiniLM-L3-v2` (sentence-transformers) |
+| LLM | Ollama — `llama3.2:1b` (local CPU) or `qwen2.5:14b` (Colab T4, recommended) |
+| Embeddings | `paraphrase-multilingual-MiniLM-L12-v2` (sentence-transformers) |
 | Vector DB | ChromaDB (cosine similarity, persistent) |
 | Table DB | SQLite (dynamic schema via `table_registry`) |
 | Agent Framework | LangGraph `StateGraph` |
 | Backend | FastAPI + Uvicorn |
 | Frontend | Streamlit (RTL CSS for Urdu) |
 | PDF Parsing | PyMuPDF (text) + pdfplumber (tables) |
-| Search | Hybrid: 70% ChromaDB cosine + 30% BM25 (`rank_bm25`) |
+| Search | True hybrid: full-corpus BM25 + ChromaDB cosine merged with RRF (k=60), top 7 (`rank_bm25`) |
 | ML | XGBoost + scikit-learn StandardScaler |
 | Language Detection | `langdetect` |
 | Tunnel (Colab) | Cloudflare `trycloudflare.com` (free, no account) |
@@ -311,7 +313,7 @@ ollama serve   # start Ollama manually
 
 **Slow responses on local CPU**
 - Expected: 30–60 s per query on CPU
-- Fix: use Colab GPU (see above) — drops to ~3–5 s
+- Fix: use Colab GPU (see above) — drops to ~5–8 s with qwen2.5:14b
 
 **Colab session expired**
 - Re-run Cells 2–6 in the notebook (30 s — model is cached)
@@ -330,7 +332,7 @@ pip install -r requirements.txt
 
 ## Multilingual Notes
 
-- `paraphrase-multilingual-MiniLM-L3-v2` enables cross-lingual retrieval — an Urdu query can retrieve relevant English paper content
+- `paraphrase-multilingual-MiniLM-L12-v2` enables cross-lingual retrieval — an Urdu query can retrieve relevant English paper content
 - `langdetect` identifies query language; LLM is instructed to respond in the same language without announcing it
 - Urdu text is rendered RTL in the chat UI via `direction:rtl` CSS
 - Out-of-scope replies and greeting responses are available in both EN and UR
