@@ -74,10 +74,14 @@ def _run_sync(fn, *args):
 @app.get("/health")
 async def health():
     from ingestion.indexer import get_chroma_count, get_sqlite_table_count
+    ollama_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
     return {
         "status": "ok",
         "chroma_chunks": get_chroma_count(),
         "sqlite_tables": get_sqlite_table_count(),
+        "ollama_model": os.getenv("OLLAMA_MODEL", "llama3.2:1b"),
+        "ollama_url": ollama_url,
+        "ollama_mode": "Colab GPU" if "trycloudflare" in ollama_url else "local",
     }
 
 

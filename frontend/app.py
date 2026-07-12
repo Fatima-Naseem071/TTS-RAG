@@ -155,9 +155,8 @@ with st.sidebar:
 
     st.divider()
     st.caption("Supported languages: 🇺🇸 English  |  🇵🇰 اردو")
-    _model = os.getenv("OLLAMA_MODEL", "llama3.2:1b")
-    _url   = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-    _mode  = "Colab GPU" if "trycloudflare" in _url else "local"
+    _model = health.get("ollama_model", "llama3.2:1b") if health else os.getenv("OLLAMA_MODEL", "llama3.2:1b")
+    _mode  = health.get("ollama_mode", "local") if health else "local"
     st.caption(f"LLM: {_model} ({_mode})")
     st.caption("Embeddings: paraphrase-multilingual-MiniLM-L12-v2")
 
